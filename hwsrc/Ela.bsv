@@ -4,6 +4,7 @@ import Vector::*;
 import ConfigReg::*;
 import RegIf::*;
 import ElaRegs::*;
+import TrigMatch::*;
 
 typedef struct {
   Bool rle;
@@ -95,7 +96,7 @@ module mkEla#(ElaCfg cfg)(ElaIfc#(aw, dw, depth))
       if (injP[0]) injP[0] <= False;
 
       if (armedR && !doneR) begin
-        Bool rleHit = cfg.rle && hasLastR && (smp == lastDatR) && (wrPtrR > 0);
+        Bool rleHit = elaRleCanMerge(cfg.rle, hasLastR, smp, lastDatR, wrPtrR);
         if (rleHit) begin
           Bit#(8) lastIdx = wrPtrR - 1;
           for (Integer i = 0; i < nDepth; i = i + 1) begin
@@ -113,7 +114,7 @@ module mkEla#(ElaCfg cfg)(ElaIfc#(aw, dw, depth))
           hasLastR <= True;
         end
 
-        Bool maskHit = (r.trig_mask != 0) && ((smp & r.trig_mask) == (r.trig_val & r.trig_mask));
+        Bool maskHit = elaMaskMatch(smp, r.trig_mask, r.trig_val);
         if (!trigR) begin
           if (forceTrig || maskHit) begin
             trigR <= True;
